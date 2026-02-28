@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Mini E-Commerce App</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 0;
+            background-color: aqua;
+        }
+        
+        nav {
+            background: black;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+        }
+        
+        input,
+        select {
+            padding: 8px;
+            font-size: 14px;
+        }
+        
+        .products {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+            padding: 15px;
+        }
+        
+        .card {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .card img {
+            height: 120px;
+            object-fit: contain;
+        }
+        
+        button {
+            background: green;
+            color: white;
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        
+        button:hover {
+            background-color: darkgreen;
+        }
+        
+        .card img {
+            height: 120px;
+            object-fit: contain;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .card img:hover {
+            transform: scale(1.1);
+            background-color: #00b7ff;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <h2>Mini Store</h2>
+        <h3>Cart (<span id="cartCount">0</span>)</h3>
+    </nav>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search product..." />
+
+        <select id="categoryFilter">
+      <option value="all">All</option>
+      <option value="electronics">Electronics</option>
+      <option value="jewelery">Jewelery</option>
+      <option value="men's clothing">Men's Clothing</option>
+      <option value="women's clothing">Women's Clothing</option>
+    </select>
+    </div>
+
+    <div class="products" id="productContainer"></div>
+
+    <script>
+        let allProducts = [];
+        let filteredProducts = [];
+        let cart = [];
+
+        /* =========================
+           1. API FETCH
+        ========================= */
+
+        fetch("https://fakestoreapi.com/products")
+            .then(res => res.json())
+            .then(data => {
+                allProducts = data;
+                filteredProducts = data;
+                renderProducts(filteredProducts);
+            });
+
+        /* =========================
+           2. RENDER FUNCTION
+        ========================= */
+
+        function renderProducts(products) {
+
+            const container = document.getElementById("productContainer");
+            container.innerHTML = "";
+
+            products.map(product => {
+
+                const card = document.createElement("div");
+                card.className = "card";
+
+                card.innerHTML = `
+      <img src="${product.image}" />
+      <h4>${product.title}</h4>
+      <p><b>$${product.price}</b></p>
+      <p>${product.category}</p>
+      <p> ${product.rating.rate}</p>
+      <button>Add to Cart</button>
+    `;
+
+                const button = card.querySelector("button");
+
+                button.addEventListener("click", () => addToCart(product));
+
+                container.appendChild(card);
+            });
+        }
+
+        /* =========================
+           3. ADD TO CART
+        ========================= */
+
+        function addToCart(product) {
+
+            const exists = cart.some(item => item.id === product.id);
+
+            if (exists) {
+                cart.find(item => item.id === product.id).quantity++;
+            } else {
+                cart.push({...product,
+                    quantity: 1
+                });
+            }
+
+            updateCartCount();
+            alert("Product Added Successfully");
+        }
+
+        /* =========================
+           4. UPDATE CART COUNT
+        ========================= */
+
+        function updateCartCount() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById("cartCount").textContent = totalItems;
+        }
+
+        /* =========================
+           5. SEARCH FUNCTION
+        ========================= */
+
+        document.getElementById("searchInput")
+            .addEventListener("input", function() {
+
+                const searchValue = this.value.toLowerCase();
+
+                filteredProducts = allProducts.filter(product =>
+                    product.title.toLowerCase().includes(searchValue)
+                );
+
+                renderProducts(filteredProducts);
+            });
+
+        /* =========================
+           6. CATEGORY FILTER
+        ========================= */
+
+        document.getElementById("categoryFilter")
+            .addEventListener("change", function() {
+
+                const selectedCategory = this.value;
+
+                if (selectedCategory === "all") {
+                    filteredProducts = allProducts;
+                } else {
+                    filteredProducts = allProducts.filter(product =>
+                        product.category === selectedCategory
+                    );
+                }
+
+                renderProducts(filteredProducts);
+            });
+    </script>
+
+</body>
+
+</html>
